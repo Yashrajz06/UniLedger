@@ -1,0 +1,366 @@
+#pragma version 11
+#pragma typetrack false
+
+// algopy.arc4.ARC4Contract.approval_program() -> uint64:
+main:
+    intcblock 8 0 1 2
+    bytecblock "events_countercounter" 0x0022 "events"
+    // smart_contracts/ledger/contract.py:14
+    // class Ledger(ARC4Contract):
+    txn NumAppArgs
+    bz main___algopy_default_create@12
+    txn OnCompletion
+    !
+    assert
+    txn ApplicationID
+    assert
+    pushbytess 0x2e812d1c 0x71ed9253 0x885aa26a // method "create_event(string,uint64,uint64,uint64)uint64", method "buy_ticket(uint64,uint64,pay)void", method "withdraw_funds()void"
+    txna ApplicationArgs 0
+    match create_event buy_ticket withdraw_funds
+    err
+
+main___algopy_default_create@12:
+    txn OnCompletion
+    !
+    txn ApplicationID
+    !
+    &&
+    return
+
+
+// smart_contracts.ledger.contract.Ledger.create_event[routing]() -> void:
+create_event:
+    // smart_contracts/ledger/contract.py:20
+    // @arc4.abimethod(allow_actions=["NoOp"])
+    txna ApplicationArgs 1
+    dup
+    intc_1 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_3 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    txna ApplicationArgs 2
+    dup
+    len
+    intc_0 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    txna ApplicationArgs 3
+    dup
+    len
+    intc_0 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    txna ApplicationArgs 4
+    dup
+    len
+    intc_0 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    // smart_contracts/ledger/contract.py:24-25
+    // # Get the current event ID counter, defaulting to 0 if not set
+    // current_id = self.events_counter.get(String("counter"), default=UInt64(0))
+    bytec_0 // "events_countercounter"
+    box_get
+    swap
+    btoi
+    intc_1 // 0
+    swap
+    uncover 2
+    select
+    // smart_contracts/ledger/contract.py:27-34
+    // # Create the event
+    // new_event = Event(
+    //     title=arc4.String(title),
+    //     date=arc4.UInt64(date),
+    //     capacity=arc4.UInt64(capacity),
+    //     fee=arc4.UInt64(fee),
+    //     sold=arc4.UInt64(0)
+    // )
+    bytec_1 // 0x0022
+    uncover 4
+    concat
+    uncover 3
+    concat
+    uncover 2
+    concat
+    // smart_contracts/ledger/contract.py:33
+    // sold=arc4.UInt64(0)
+    pushbytes 0x0000000000000000
+    // smart_contracts/ledger/contract.py:27-34
+    // # Create the event
+    // new_event = Event(
+    //     title=arc4.String(title),
+    //     date=arc4.UInt64(date),
+    //     capacity=arc4.UInt64(capacity),
+    //     fee=arc4.UInt64(fee),
+    //     sold=arc4.UInt64(0)
+    // )
+    concat
+    uncover 2
+    concat
+    // smart_contracts/ledger/contract.py:36-37
+    // # Store the event
+    // self.events[current_id] = new_event.copy()
+    dig 1
+    itob
+    bytec_2 // "events"
+    dig 1
+    concat
+    dup
+    box_del
+    pop
+    uncover 2
+    box_put
+    // smart_contracts/ledger/contract.py:39-40
+    // # Increment and store the counter
+    // self.events_counter[String("counter")] = current_id + 1
+    swap
+    intc_2 // 1
+    +
+    itob
+    bytec_0 // "events_countercounter"
+    swap
+    box_put
+    // smart_contracts/ledger/contract.py:20
+    // @arc4.abimethod(allow_actions=["NoOp"])
+    pushbytes 0x151f7c75
+    swap
+    concat
+    log
+    intc_2 // 1
+    return
+
+
+// smart_contracts.ledger.contract.Ledger.buy_ticket[routing]() -> void:
+buy_ticket:
+    // smart_contracts/ledger/contract.py:44
+    // @arc4.abimethod(allow_actions=["NoOp"])
+    txna ApplicationArgs 1
+    dup
+    len
+    intc_0 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    dup
+    btoi
+    txna ApplicationArgs 2
+    dup
+    len
+    intc_0 // 8
+    ==
+    assert // invalid number of bytes for arc4.uint64
+    btoi
+    txn GroupIndex
+    intc_2 // 1
+    -
+    dup
+    gtxns TypeEnum
+    intc_2 // pay
+    ==
+    assert // transaction type is pay
+    // smart_contracts/ledger/contract.py:46
+    // count = self.events_counter.get(String("counter"), default=UInt64(0))
+    bytec_0 // "events_countercounter"
+    box_get
+    swap
+    btoi
+    intc_1 // 0
+    swap
+    uncover 2
+    select
+    // smart_contracts/ledger/contract.py:47
+    // assert event_id < count, "Event does not exist"
+    dig 3
+    >
+    assert // Event does not exist
+    // smart_contracts/ledger/contract.py:49
+    // event = self.events[event_id].copy()
+    uncover 2
+    itob
+    bytec_2 // "events"
+    swap
+    concat
+    dup
+    box_get
+    assert // check self.events entry exists
+    // smart_contracts/ledger/contract.py:51-52
+    // # ARC4 to Native conversion
+    // sold_native = event.sold.native
+    dig 1
+    pushint 26
+    intc_0 // 8
+    box_extract
+    btoi
+    // smart_contracts/ledger/contract.py:53
+    // capacity_native = event.capacity.native
+    dig 2
+    pushint 10
+    intc_0 // 8
+    box_extract
+    dup
+    btoi
+    // smart_contracts/ledger/contract.py:54
+    // fee_native = event.fee.native
+    dig 4
+    pushint 18
+    intc_0 // 8
+    box_extract
+    dup
+    btoi
+    // smart_contracts/ledger/contract.py:56-57
+    // # Check capacity
+    // total_requested = sold_native + quantity
+    uncover 4
+    dig 8
+    +
+    // smart_contracts/ledger/contract.py:58
+    // assert total_requested <= capacity_native, "Event sold out or insufficient capacity"
+    dup
+    uncover 4
+    <=
+    assert // Event sold out or insufficient capacity
+    // smart_contracts/ledger/contract.py:60-61
+    // # Check payment
+    // required_amount = fee_native * quantity
+    swap
+    dig 7
+    *
+    // smart_contracts/ledger/contract.py:62
+    // assert payment.amount >= required_amount, "Insufficient payment"
+    dig 6
+    gtxns Amount
+    <=
+    assert // Insufficient payment
+    // smart_contracts/ledger/contract.py:63
+    // assert payment.receiver == Global.current_application_address, "Payment receiver must be app address"
+    uncover 5
+    gtxns Receiver
+    global CurrentApplicationAddress
+    ==
+    assert // Payment receiver must be app address
+    // smart_contracts/ledger/contract.py:67
+    // title=event.title,
+    dig 3
+    intc_1 // 0
+    extract_uint16
+    dig 4
+    len
+    uncover 5
+    cover 2
+    substring3
+    // smart_contracts/ledger/contract.py:68
+    // date=event.date,
+    dig 4
+    intc_3 // 2
+    intc_0 // 8
+    box_extract
+    // smart_contracts/ledger/contract.py:71
+    // sold=arc4.UInt64(total_requested)
+    uncover 2
+    itob
+    // smart_contracts/ledger/contract.py:65-72
+    // # Update event sold count
+    // updated_event = Event(
+    //     title=event.title,
+    //     date=event.date,
+    //     capacity=event.capacity,
+    //     fee=event.fee,
+    //     sold=arc4.UInt64(total_requested)
+    // )
+    bytec_1 // 0x0022
+    uncover 2
+    concat
+    uncover 4
+    concat
+    uncover 3
+    concat
+    swap
+    concat
+    swap
+    concat
+    // smart_contracts/ledger/contract.py:73
+    // self.events[event_id] = updated_event.copy()
+    dig 1
+    box_del
+    pop
+    box_put
+    // smart_contracts/ledger/contract.py:75-76
+    // # Record tickets
+    // key = TicketKey(event_id=arc4.UInt64(event_id), owner=arc4.Address(Txn.sender))
+    txn Sender
+    uncover 2
+    swap
+    concat
+    // smart_contracts/ledger/contract.py:77
+    // current_tickets = self.tickets.get(key, default=UInt64(0))
+    pushbytes "tickets"
+    swap
+    concat
+    dup
+    box_get
+    swap
+    btoi
+    intc_1 // 0
+    swap
+    uncover 2
+    select
+    // smart_contracts/ledger/contract.py:78
+    // self.tickets[key] = current_tickets + quantity
+    uncover 2
+    +
+    itob
+    box_put
+    // smart_contracts/ledger/contract.py:44
+    // @arc4.abimethod(allow_actions=["NoOp"])
+    intc_2 // 1
+    return
+
+
+// smart_contracts.ledger.contract.Ledger.withdraw_funds[routing]() -> void:
+withdraw_funds:
+    // smart_contracts/ledger/contract.py:82
+    // assert Txn.sender == Global.creator_address, "Only creator can withdraw"
+    txn Sender
+    global CreatorAddress
+    ==
+    assert // Only creator can withdraw
+    // smart_contracts/ledger/contract.py:84-88
+    // itxn.Payment(
+    //     receiver=Global.creator_address,
+    //     amount=0,
+    //     close_remainder_to=Global.creator_address
+    // ).submit()
+    itxn_begin
+    // smart_contracts/ledger/contract.py:85
+    // receiver=Global.creator_address,
+    global CreatorAddress
+    // smart_contracts/ledger/contract.py:87
+    // close_remainder_to=Global.creator_address
+    dup
+    itxn_field CloseRemainderTo
+    // smart_contracts/ledger/contract.py:86
+    // amount=0,
+    intc_1 // 0
+    itxn_field Amount
+    itxn_field Receiver
+    // smart_contracts/ledger/contract.py:84
+    // itxn.Payment(
+    intc_2 // pay
+    itxn_field TypeEnum
+    intc_1 // 0
+    itxn_field Fee
+    // smart_contracts/ledger/contract.py:84-88
+    // itxn.Payment(
+    //     receiver=Global.creator_address,
+    //     amount=0,
+    //     close_remainder_to=Global.creator_address
+    // ).submit()
+    itxn_submit
+    // smart_contracts/ledger/contract.py:80
+    // @arc4.abimethod(allow_actions=["NoOp"])
+    intc_2 // 1
+    return
